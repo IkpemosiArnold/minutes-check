@@ -4,166 +4,352 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Minutes Vote Check</title>
-<meta name="description" content="Scores AI-written council minutes against the adopted minutes of one real meeting: are the motions there, are the votes right, is anything made up.">
+<meta name="description" content="AI-written council minutes for one real Mesa, Arizona meeting, marked like a proof against the minutes the council adopted.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Public+Sans:wght@400..700&display=swap">
 <style>
 :root {
-  --bg: #f6f3ec; --panel: #fffdf8; --ink: #1d1b17; --soft: #57524a; --line: #ddd5c6;
-  --accent: #1f4e8c; --ok-bg: #dcefe1; --ok: #135c2c; --bad-bg: #f8dcd6; --bad: #8f1d0e;
-  --meh-bg: #ece7dc; --meh: #4d483f; --note-bg: #e3ebf6; --note: #1f3f6e;
+  --paper: #fbfbf8; --sheet: #ffffff; --ink: #15171c; --soft: #535863; --faint: #80858f; --rule: #dcdee3;
+  --pen: #2843a3; --pen-wash: #e6ebfa; --err: #b3261e; --wash: #fbe2dc;
+  --serif: "Libre Caslon Text", "Iowan Old Style", Georgia, serif;
+  --sans: "Public Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #15140f; --panel: #1f1d17; --ink: #f1ece2; --soft: #b9b1a3; --line: #3a362d;
-    --accent: #8fb6f0; --ok-bg: #173a24; --ok: #9fe0b2; --bad-bg: #47201a; --bad: #ffb4a6;
-    --meh-bg: #2c2922; --meh: #d6cfc1; --note-bg: #1c2b40; --note: #b9d0f3;
+    --paper: #111317; --sheet: #16191e; --ink: #eceef2; --soft: #aab0bb; --faint: #858c98; --rule: #2e333b;
+    --pen: #a4b8ff; --pen-wash: #1e2742; --err: #ff8d7e; --wash: #4a1f1a;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #15140f; --panel: #1f1d17; --ink: #f1ece2; --soft: #b9b1a3; --line: #3a362d;
-  --accent: #8fb6f0; --ok-bg: #173a24; --ok: #9fe0b2; --bad-bg: #47201a; --bad: #ffb4a6;
-  --meh-bg: #2c2922; --meh: #d6cfc1; --note-bg: #1c2b40; --note: #b9d0f3;
+  --paper: #111317; --sheet: #16191e; --ink: #eceef2; --soft: #aab0bb; --faint: #858c98; --rule: #2e333b;
+  --pen: #a4b8ff; --pen-wash: #1e2742; --err: #ff8d7e; --wash: #4a1f1a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font: 16px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
-  overflow-wrap: anywhere;
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 16px/1.5 var(--sans); overflow-x: hidden;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
-main { max-width: 980px; margin: 0 auto; padding: 28px 16px 40px; }
-h1, h2, h3 { font-family: ui-serif, Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(28px, 7vw, 44px); letter-spacing: -0.01em; max-width: 18ch; }
-.lede { color: var(--soft); margin: 10px 0 22px; max-width: 46ch; }
-.stamp { display: inline-block; font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 4px; padding: 5px 7px; margin-bottom: 14px; }
-.cmp { width: 100%; border-collapse: separate; border-spacing: 6px; margin: 0 -6px 4px; width: calc(100% + 12px); table-layout: fixed; font-variant-numeric: lining-nums; }
-.cmp th { text-align: left; font-size: 14px; font-weight: 600; color: var(--soft); vertical-align: bottom; padding: 0 2px; }
-.cmp thead th { color: var(--ink); font: 600 17px/1.2 ui-serif, Georgia, serif; }
-.cmp thead th span { display: block; font: 400 13px/1.3 ui-sans-serif, -apple-system, sans-serif; color: var(--soft); }
-.cmp thead th:first-child { width: 38%; }
-.cmp td { border-radius: 8px; padding: 8px 10px; background: var(--meh-bg); }
-.cmp td b { font: 600 26px/1 ui-serif, Georgia, serif; font-variant-numeric: lining-nums; }
-.cmp td small { font-size: 15px; color: var(--soft); }
-.cmp td.good { background: var(--ok-bg); } .cmp td.good b { color: var(--ok); }
-.cmp td.weak { background: var(--bad-bg); } .cmp td.weak b { color: var(--bad); }
-#compare { margin-top: 18px; display: grid; grid-template-columns: 1fr; gap: 14px; }
-@media (min-width: 720px) { #compare { grid-template-columns: 1fr 1fr; } }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
-.card h3 { font-size: 20px; }
-.prompt { color: var(--soft); font-size: 14px; margin: 4px 0 12px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tile { border-radius: 8px; padding: 10px; background: var(--meh-bg); }
-.tile b { display: block; font: 600 28px/1.1 ui-serif, Georgia, serif; font-variant-numeric: lining-nums; }
-.tile b small { font-size: 16px; color: var(--soft); font-weight: 500; }
-.tile span { font-size: 13px; color: var(--soft); }
-.tile.good { background: var(--ok-bg); } .tile.good b { color: var(--ok); }
-.tile.weak { background: var(--bad-bg); } .tile.weak b { color: var(--bad); }
-details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
-summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; color: var(--accent); -webkit-tap-highlight-color: transparent; }
-summary::marker { content: ""; } summary::before { content: "+"; width: 1.2em; font-weight: 700; }
-details[open] > summary::before { content: "–"; }
-.motions, .flags, #key, #sources, .rules { list-style: none; padding: 0; margin: 8px 0 0; }
-.motion { padding: 10px 0; border-bottom: 1px dashed var(--line); }
-.motion:last-child { border-bottom: 0; }
-.mt { margin: 0; font-weight: 600; }
-.key { margin: 2px 0 6px; font-size: 14px; color: var(--soft); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.lab { font-size: 12px; color: var(--soft); }
-.chip { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
-.chip.ok { background: var(--ok-bg); color: var(--ok); }
-.chip.bad { background: var(--bad-bg); color: var(--bad); }
-.chip.meh { background: var(--meh-bg); color: var(--meh); }
-.flags li { border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; }
-.flags li.bad { background: var(--bad-bg); color: var(--bad); }
-.flags li.note { background: var(--note-bg); color: var(--note); }
-.flags p { margin: 0 0 4px; font-weight: 600; }
-blockquote { margin: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--ink); opacity: .9; }
-pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 420px; overflow: auto; }
-.meta, .quiet { font-size: 14px; color: var(--soft); }
-section.more { margin-top: 26px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px 14px; }
-section.more > details:first-child { border-top: 0; }
-.map { margin: 6px 0 0; }
-.map dt { font-family: ui-serif, Georgia, serif; font-weight: 600; margin-top: 12px; }
-.map dd { margin: 4px 0 0; color: var(--soft); font-size: 15px; }
-textarea { width: 100%; min-height: 160px; font: 15px/1.45 ui-monospace, Menlo, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
-button { font: 600 15px/1 inherit; font-family: inherit; min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); }
-.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-#key li, #sources li, .rules li { padding: 6px 0; font-size: 15px; }
-a { color: var(--accent); }
-footer { margin-top: 30px; font-size: 13px; color: var(--soft); text-align: center; }
+button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; border-radius: 4px; }
+a { color: var(--pen); text-underline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.wrap { max-width: 61rem; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px 48px; }
+
+/* Head */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+.where { font-size: 14px; color: var(--soft); margin: 0; }
+.how-btn {
+  min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rule);
+  background: var(--sheet); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: transform 160ms var(--ease-out), border-color 160ms ease;
+}
+.how-btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .how-btn:hover { border-color: var(--soft); } }
+h1 {
+  font: 650 clamp(27px, 7.4vw, 44px)/1.12 var(--sans); letter-spacing: -0.022em;
+  margin: 14px 0 0; max-width: 21ch; text-wrap: balance;
+}
+.lede { margin: 12px 0 0; color: var(--soft); max-width: 44ch; font-size: 15.5px; text-wrap: pretty; }
+
+/* Switch */
+.controls { margin-top: 22px; display: grid; gap: 12px; }
+.seg {
+  position: relative; display: grid; grid-template-columns: repeat(3, 1fr);
+  background: color-mix(in srgb, var(--rule) 55%, var(--paper)); border-radius: 12px; padding: 3px;
+  max-width: 26rem;
+}
+.seg button {
+  position: relative; z-index: 1; min-height: 44px; border: 0; background: none; cursor: pointer;
+  font-size: 15px; font-weight: 600; color: var(--soft); border-radius: 9px;
+  transition: color 160ms ease, transform 160ms var(--ease-out);
+}
+.seg button:active { transform: scale(0.97); }
+.seg button[aria-selected="true"] { color: var(--ink); }
+.seg .thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3);
+  background: var(--sheet); border-radius: 9px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+  transform: translateX(calc(var(--i, 1) * 100%));
+  transition: transform 220ms var(--ease-out);
+}
+.nw { white-space: nowrap; }
+.score { display: flex; flex-wrap: wrap; gap: 4px 13px; margin: 0; font-size: 14px; font-variant-numeric: tabular-nums lining-nums; }
+.score div { display: flex; gap: 6px; align-items: baseline; }
+.score dt { color: var(--soft); }
+.score dd { margin: 0; font-weight: 650; }
+.score dd.short { color: var(--err); }
+
+/* The page of minutes */
+.sheet { margin-top: 22px; border-top: 1px solid var(--ink); padding-top: 14px; }
+.sheet-head { margin: 0 0 20px; max-width: 37rem; }
+.slip { font-size: 14px; color: var(--soft); margin: 0; }
+.legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--soft); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend .lg-s, .legend .lg-nb { font: 14px/1.3 var(--serif); color: var(--ink); }
+.legend .lg-s { color: var(--err); }
+.legend .caret { font-size: 18px; line-height: 1; top: -0.12em; width: 13px; text-align: center; }
+.legend .lg-tick { width: 13px; height: 13px; align-self: center; margin: 0; }
+.more-rows { margin: 8px 0 4px; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--sheet); font: 600 14px/1 var(--sans); color: var(--soft); cursor: pointer; transition: transform 160ms var(--ease-out); }
+.more-rows:active { transform: scale(0.97); }
+.slip q { color: var(--ink); font-style: normal; }
+.doc { position: relative; font: 16.5px/1.72 var(--serif); color: var(--ink); max-width: 37rem; }
+.blk { position: relative; }
+.blk.gap { margin-top: 0.9em; }
+.line { overflow-wrap: break-word; }
+.b-h .line { font-size: 1.12em; line-height: 1.4; margin-top: 0.6em; }
+.b-h.lv4 .line, .b-h.lv5 .line { font-size: 1em; font-style: italic; }
+.b-sub .line { font-weight: 700; }
+.title .line { font-size: 1.32em; line-height: 1.3; font-weight: 400; margin-bottom: 0.2em; }
+.b-li { padding-left: 1.1em; }
+.b-li .line::before { content: "•"; position: absolute; left: 0.1em; color: var(--faint); }
+.b-li.lv1 { padding-left: 2.2em; } .b-li.lv1 .line::before { left: 1.2em; content: "◦"; }
+.b-li.lv2 { padding-left: 3.3em; } .b-li.lv2 .line::before { left: 2.3em; content: "◦"; }
+.b-q .line { color: var(--soft); padding-left: 1em; border-left: 2px solid var(--rule); }
+.it .line { font-style: italic; }
+.b-hr { height: 1px; background: var(--rule); margin: 1.1em 0 0.4em; }
+.b-th, .b-tr { font-size: 0.9em; line-height: 1.5; }
+.b-th .line, .b-tr .line { display: grid; grid-template-columns: 5.2em 1fr; gap: 0 0.9em; padding: 0.35em 0; border-bottom: 1px solid var(--rule); }
+.b-th .line { font-family: var(--sans); font-size: 13px; color: var(--soft); font-weight: 600; }
+.b-th .td:nth-child(n+3), .b-tr .td:nth-child(n+3) { grid-column: 2; color: var(--soft); }
+.fl { font: 600 12px/1 var(--sans); letter-spacing: 0.02em; color: var(--faint); margin-right: 0.15em; }
+
+/* Marks */
+mark { color: inherit; background: none; }
+.nb {
+  background-image: linear-gradient(var(--wash), var(--wash)); background-repeat: no-repeat; background-size: 100% 100%;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0.06em 0.1em; border-radius: 2px;
+}
+.nb .nb { background-image: none; padding: 0; text-decoration: underline 1.5px var(--err); text-underline-offset: 3px; }
+.nb-row .line { background: var(--wash); }
+.rec { text-decoration: underline dotted 1.5px var(--pen); text-underline-offset: 4px; }
+.strike {
+  text-decoration: none; color: var(--err);
+  background-image: linear-gradient(var(--err), var(--err)); background-repeat: no-repeat;
+  background-position: 0 58%; background-size: 100% 1.6px;
+}
+.given { color: var(--faint); }
+.fix { ruby-position: over; }
+.fix rt { font: italic 600 0.66em/1 var(--sans); color: var(--pen); letter-spacing: 0.01em; padding-bottom: 1px; }
+.caret { color: var(--pen); font: 700 1.15em/1 var(--sans); padding: 0 0.08em; position: relative; top: 0.12em; }
+.tick { color: var(--pen); display: inline-block; width: 0.82em; height: 0.82em; margin-left: 0.12em; vertical-align: -0.02em; }
+.tick-i { width: 100%; height: 100%; display: block; }
+.qn { font: 700 10.5px/1 var(--sans); margin-left: 0.15em; vertical-align: 0.65em; }
+.qn.err { color: var(--err); } .qn.pen { color: var(--pen); }
+
+/* Notes: under the line on a phone, in the margin on a wide screen */
+.notes { margin: 6px 0 10px; display: grid; gap: 6px; }
+.note { margin: 0; font: 13.5px/1.45 var(--sans); color: var(--soft); padding-left: 10px; border-left: 2px solid currentColor; }
+.note.err { border-color: var(--err); } .note.pen { border-color: var(--pen); }
+.note b { font-weight: 650; }
+.note.err b { color: var(--err); } .note.pen b { color: var(--pen); }
+.qn-n { font-weight: 700; font-size: 11px; margin-right: 6px; vertical-align: 0.1em; }
+.note.err .qn-n { color: var(--err); } .note.pen .qn-n { color: var(--pen); }
+@media (min-width: 960px) {
+  .doc.margins .notes { position: absolute; left: calc(100% + 2.75rem); width: 15.5rem; margin: 0; top: 0; }
+  .doc.margins .note { font-size: 13px; }
+  .sheet { position: relative; }
+  .sheet-head { position: relative; }
+  .legend { position: absolute; top: 0; left: calc(100% + 2.75rem); width: 15.5rem; margin: 0; flex-direction: column; gap: 6px; }
+  .sheet::after { content: ""; position: absolute; top: 14px; bottom: 0; left: calc(37rem + 1.35rem); border-left: 1px solid var(--rule); pointer-events: none; }
+}
+
+.foot { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 13.5px; color: var(--soft); max-width: 37rem; }
+.foot p { margin: 0 0 6px; }
+.key-r { color: var(--err); font-weight: 650; } .key-b { color: var(--pen); font-weight: 650; }
+
+/* One-time reveal of the marks */
+@media (prefers-reduced-motion: no-preference) {
+  .doc.reveal .nb, .doc.reveal .strike { animation: swipe 420ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+  .doc.reveal .tick, .doc.reveal .fix rt, .doc.reveal .caret, .doc.reveal .note, .doc.reveal .qn { animation: ink 320ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms + 120ms); }
+  @keyframes swipe { from { background-size: 0% 100%; } }
+  .doc.reveal .strike { animation-name: swipe-line; }
+  @keyframes swipe-line { from { background-size: 0% 1.6px; } }
+  @keyframes ink { from { opacity: 0; transform: translateY(2px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc.reveal .mk, .doc.reveal .note { animation: fade 200ms ease both; }
+  @keyframes fade { from { opacity: 0; } }
+  .seg .thumb { transition: none; }
+}
+
+/* How it works sheet */
+dialog.how {
+  border: 0; padding: 0; color: var(--ink); background: var(--sheet);
+  width: 100%; max-width: 100%; max-height: 88dvh; margin: auto 0 0; border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 40px rgb(0 0 0 / 0.18);
+  transition: transform 300ms var(--ease-drawer), opacity 200ms ease, overlay 300ms allow-discrete, display 300ms allow-discrete;
+}
+dialog.how[open] { display: flex; flex-direction: column; }
+dialog.how::backdrop { background: rgb(10 12 16 / 0.42); transition: opacity 240ms ease, overlay 300ms allow-discrete, display 300ms allow-discrete; }
+@starting-style { dialog.how[open] { transform: translateY(100%); } dialog.how[open]::backdrop { opacity: 0; } }
+dialog.how.closing { transform: translateY(100%); transition-duration: 200ms; }
+dialog.how.closing::backdrop { opacity: 0; }
+@media (min-width: 960px) {
+  dialog.how { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: 34rem; border-radius: 0; box-shadow: -8px 0 40px rgb(0 0 0 / 0.16); }
+  @starting-style { dialog.how[open] { transform: translateX(100%); } }
+  dialog.how.closing { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.how { transition: opacity 200ms ease, overlay 200ms allow-discrete, display 200ms allow-discrete; }
+  @starting-style { dialog.how[open] { transform: none; opacity: 0; } }
+  dialog.how.closing { transform: none; opacity: 0; }
+}
+.how-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 0 20px; }
+.how-head h2 { font: 650 19px/1.2 var(--sans); margin: 0; }
+.close { min-width: 44px; min-height: 44px; border: 0; background: none; border-radius: 999px; cursor: pointer; font-size: 22px; line-height: 1; color: var(--soft); }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 4px 20px 0; border-bottom: 1px solid var(--rule); }
+.tabs button { min-height: 44px; border: 0; background: none; padding: 0; cursor: pointer; font-size: 14.5px; font-weight: 600; color: var(--soft); box-shadow: inset 0 -2px 0 transparent; transition: color 160ms ease, box-shadow 160ms ease; }
+.tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.panes { overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px calc(28px + env(safe-area-inset-bottom)); font-size: 15px; }
+.pane h3 { font: 650 15px/1.3 var(--sans); margin: 20px 0 6px; }
+.pane p, .pane li { color: var(--soft); max-width: 60ch; }
+.pane p { margin: 8px 0; }
+.pane ul { margin: 6px 0; padding-left: 1.1em; }
+.pane li { margin: 6px 0; }
+.pane li b { color: var(--ink); font-weight: 600; }
+.pane dl.map { margin: 8px 0; }
+.pane .map dt { font: italic 15px/1.45 var(--serif); color: var(--ink); margin-top: 16px; }
+.pane .map dd { margin: 4px 0 0; color: var(--soft); }
+.pane details { border-top: 1px solid var(--rule); margin-top: 12px; }
+.pane summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--ink); }
+.pane pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.5 ui-monospace, Menlo, monospace; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 10px; max-height: 360px; overflow: auto; color: var(--ink); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.btn { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); font-size: 14.5px; font-weight: 600; cursor: pointer; transition: transform 160ms var(--ease-out); }
+.btn:active { transform: scale(0.97); }
+.btn.primary { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+textarea { width: 100%; min-height: 150px; font: 16px/1.45 var(--serif); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; }
+label.lab { display: block; font-size: 14px; font-weight: 600; margin-top: 12px; }
+#try-out .score { margin: 14px 0 10px; }
+#try-out .doc { font-size: 15.5px; }
+
+footer { margin-top: 40px; font-size: 13.5px; color: var(--soft); }
+footer p { margin: 0; }
 </style>
 </head>
 <body>
-<main>
-  <span class="stamp">Mesa, AZ · Council · 26 Oct 2026</span>
-  <h1>Did the AI minutes get the votes right?</h1>
-  <p class="lede">One real council meeting. Its adopted minutes are the answer key. Plain code scores two prompts on every motion and vote.</p>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <p class="where">Mesa, Arizona council, 26 Oct 2026</p>
+      <button type="button" class="how-btn" id="open-how" aria-haspopup="dialog">How it works</button>
+    </div>
+    <h1>Quoting the transcript fixed the votes. It did not fix the names.</h1>
+    <p class="lede">Two AI drafts of one real meeting, marked by plain code against the minutes the council adopted.</p>
+  </header>
 
-  <div id="table"></div>
-  <div id="compare"></div>
+  <div class="controls">
+    <div class="seg" role="tablist" aria-label="Draft">
+      <span class="thumb" aria-hidden="true"></span>
+      <button type="button" role="tab" id="t-prompt-a" data-id="prompt-a" aria-controls="sheet">Prompt A</button>
+      <button type="button" role="tab" id="t-prompt-b" data-id="prompt-b" aria-controls="sheet">Prompt B</button>
+      <button type="button" role="tab" id="t-trap" data-id="trap" aria-controls="sheet">Trap draft</button>
+    </div>
+    <dl class="score" id="score" aria-live="polite"></dl>
+  </div>
 
-  <section class="more">
-    <details>
-      <summary>What this maps to in your post</summary>
+  <article class="sheet" id="sheet" role="tabpanel">
+    <div class="sheet-head">
+      <p class="slip" id="slip"></p>
+      <ul class="legend" aria-label="How to read the marks">
+        <li><span class="tick lg-tick"><svg class="tick-i" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.6l2.4 2.4 5.2-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Matches the adopted minutes</li>
+        <li><span class="strike lg-s">Name</span> Wrong, the right one above it</li>
+        <li><span class="nb lg-nb">Text</span> Not backed by the meeting</li>
+        <li><span class="caret">‸</span> Left out</li>
+      </ul>
+    </div>
+    <div class="doc margins" id="doc"></div>
+    <div class="foot" id="foot"></div>
+  </article>
+
+  <footer>
+    <p>Arnold Ikpemosi Adeyemi, <a href="https://ikpemosi.work">ikpemosi.work</a>. <a href="https://github.com/IkpemosiArnold/minutes-check">Code</a>. Not made by or for Town Web.</p>
+  </footer>
+</div>
+
+<dialog class="how" id="how" aria-labelledby="how-title">
+  <div class="how-head">
+    <h2 id="how-title">How it works</h2>
+    <button type="button" class="close" id="close-how" aria-label="Close">&times;</button>
+  </div>
+  <div class="tabs" role="tablist" aria-label="How it works">
+    <button type="button" role="tab" data-pane="method" aria-selected="true">Method</button>
+    <button type="button" role="tab" data-pane="limits" aria-selected="false">Limits</button>
+    <button type="button" role="tab" data-pane="try" aria-selected="false">Score a draft</button>
+    <button type="button" role="tab" data-pane="runs" aria-selected="false">Runs</button>
+    <button type="button" role="tab" data-pane="post" aria-selected="false">Your post</button>
+  </div>
+  <div class="panes">
+    <section class="pane" id="p-method" role="tabpanel">
+      <h3>The answer key</h3>
+      <p>Three motions, copied from the official minutes. The council adopted those minutes on 2 Nov 2026.</p>
+      <ul id="key"></ul>
+      <h3>How a draft is marked</h3>
+      <ul>
+        <li>Each line about a motion or vote is matched to a key motion by item number, resolution number or topic.</li>
+        <li>Vote: right if it says passed, carried or unanimous, and any tally is 7-0.</li>
+        <li>Mover and seconder: compared with the names in the minutes.</li>
+        <li>Not backed: a motion that is not in the minutes and has no transcript quote, a deleted item reported as approved, or a quote that is not in the transcript.</li>
+        <li>Added after I read Prompt A: a clock time or address that differs from the minutes, or a speech given to someone who never spoke.</li>
+        <li>No model does any checking. It is regular expressions and string matching, with tests.</li>
+      </ul>
+    </section>
+    <section class="pane" id="p-limits" role="tabpanel" hidden>
+      <h3>Limits</h3>
+      <ul>
+        <li>One meeting, three motions. That is a smoke test, not a benchmark.</li>
+        <li>The transcript is YouTube auto-captions. It hears Heredia as "Mr. Ready", and names a different pastor from the minutes.</li>
+        <li>The recording has a motion to adjourn that the minutes do not list. It is shown, not counted against a draft.</li>
+        <li>The matching rules were written for this meeting's minutes. A new meeting needs a new key.</li>
+        <li>The model drafts come from a small 4B model on a laptop, not from any product.</li>
+      </ul>
+    </section>
+    <section class="pane" id="p-try" role="tabpanel" hidden>
+      <h3>Score a draft</h3>
+      <p>Paste any minutes draft for this meeting, or load one I wrote by hand to test the checker.</p>
+      <div class="btns" id="examples"></div>
+      <p id="ex-note"></p>
+      <label for="draft" class="lab">Draft</label>
+      <textarea id="draft" placeholder="Paste a minutes draft here"></textarea>
+      <div class="btns"><button type="button" class="btn primary" id="score-it">Score it</button></div>
+      <div id="try-out"></div>
+    </section>
+    <section class="pane" id="p-runs" role="tabpanel" hidden>
+      <h3>What ran</h3>
+      <p id="run-what"></p>
+      <p>The trap draft and the clean draft are written by hand to test the checker. They are not model output.</p>
+      <p>The page shows each model draft typeset from its markdown, text unchanged. The raw output is below.</p>
+      <div id="runs"></div>
+      <h3>Sources</h3>
+      <ul id="sources"></ul>
+    </section>
+    <section class="pane" id="p-post" role="tabpanel" hidden>
+      <h3>What this maps to in your post</h3>
       <dl class="map">
         <dt>“Create structured evaluation tests to measure AI prompt performance and accuracy”</dt>
         <dd>An answer key from minutes the council adopted. Each draft is scored per motion: there or not, vote, mover, seconder, and anything the meeting does not back.</dd>
         <dt>“Develop AI prompts and workflows”</dt>
         <dd>Two prompts for the same job, a runner that records every run with its model and settings, and an endpoint (POST /api/score) a minutes tool could call after each draft.</dd>
         <dt>“Write reliable test code to maintain product stability”</dt>
-        <dd>21 Node tests on the scorer and the endpoint, including a hand-written trap draft.</dd>
+        <dd>21 Node tests on the scorer and the endpoint, including the trap draft.</dd>
         <dt>“AI/LLMs: OpenAI, Anthropic, Deepgram, AssemblyAI”</dt>
         <dd>The input is a speech-to-text transcript with real errors in it. I used YouTube's captions and a free model on my laptop to keep this at zero cost. The prompts and the scorer work the same with any of those.</dd>
         <dt>“Backend: GCP, TypeScript, Express.js”</dt>
-        <dd>The scorer runs in Node, and the endpoint is written as an Express-style handler. Plain JavaScript here, with no build step and no installs.</dd>
+        <dd>The scorer runs in Node, and the endpoint is an Express-style handler. Plain JavaScript, no build step, no installs.</dd>
         <dt>“Improve UI/UX with clean, intuitive interfaces”</dt>
-        <dd>Phone first. The answer a clerk needs comes first, and the detail sits behind a tap.</dd>
+        <dd>Phone first. The finding sits on the draft itself, marked the way a clerk would mark a proof. The detail is one tap away.</dd>
       </dl>
-    </details>
-    <details>
-      <summary>Score a draft</summary>
-      <p class="quiet">Paste any minutes draft for this meeting, or load a hand-written test draft.</p>
-      <div class="row" id="examples"></div>
-      <p class="quiet" id="ex-note"></p>
-      <label for="draft" class="quiet">Draft</label>
-      <textarea id="draft" placeholder="Paste a minutes draft here"></textarea>
-      <div class="row"><button type="button" class="primary" id="score">Score it</button></div>
-      <div id="try-out"></div>
-    </details>
-    <details>
-      <summary>The answer key</summary>
-      <p class="quiet">Three motions, copied from the official minutes. The council adopted those minutes on 2 Nov 2026.</p>
-      <ul id="key"></ul>
-      <ul id="sources"></ul>
-    </details>
-    <details>
-      <summary>How it scores</summary>
-      <ul class="rules">
-        <li>Each line that talks about a motion or vote is matched to a key motion by item number, resolution number or topic.</li>
-        <li>Vote: right if it says passed, carried or unanimous, and any tally is 7-0. Wrong if it says failed or gives another tally.</li>
-        <li>Mover and seconder are compared to the names in the minutes.</li>
-        <li>Not backed: a motion that is not in the minutes and has no quote from the transcript, a deleted item reported as approved, or a quote that is not in the transcript.</li>
-        <li>Also not backed: a clock time or address that differs from the minutes, or a speech given to someone who never spoke. I added these after reading Prompt A's draft.</li>
-        <li>No model does any of the checking. It is regular expressions and string matching, with tests.</li>
-      </ul>
-    </details>
-    <details>
-      <summary>Limits</summary>
-      <ul class="rules">
-        <li>One meeting, three motions. That is a smoke test, not a benchmark.</li>
-        <li>The transcript is YouTube auto-captions. It hears Heredia as "Mr. Ready", and it names a different pastor from the minutes.</li>
-        <li>The recording has a motion to adjourn that the minutes do not list. The checker shows it, but does not count it against a draft.</li>
-        <li>The matching rules were written for this meeting's minutes. A new meeting needs a new key.</li>
-        <li>The model drafts come from a small 4B model on a laptop, not from any product.</li>
-      </ul>
-    </details>
-  </section>
-
-  <footer>Arnold Ikpemosi Adeyemi, <a href="https://ikpemosi.work">ikpemosi.work</a>. <a href="https://github.com/IkpemosiArnold/minutes-check">Code</a>. Not made by or for Town Web.</footer>
-</main>
+    </section>
+  </div>
+</dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>
