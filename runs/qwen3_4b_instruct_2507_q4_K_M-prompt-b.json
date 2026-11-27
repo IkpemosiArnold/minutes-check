@@ -1,0 +1,18 @@
+{
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "prompt_id": "prompt-b",
+  "started": "2026-11-27T09:49:11.146Z",
+  "options": {
+    "temperature": 0,
+    "seed": 7,
+    "num_ctx": 8192,
+    "num_predict": 1200
+  },
+  "prompt_eval_count": 5353,
+  "eval_count": 409,
+  "total_seconds": 454,
+  "done_reason": "stop",
+  "instruction": "List every motion made in this meeting, in order. For each motion write exactly these five lines:\nMOTION: what was moved, with the agenda item numbers\nMOVED BY: name, or not stated\nSECONDED BY: name, or not stated\nRESULT: the vote result as said in the meeting\nQUOTE: [mm:ss] the exact words from the transcript that show the motion or the vote, copied word for word\nLeave a blank line between motions. Use only what is in the transcript. If something is not said, write not stated. Do not add anything else.",
+  "output": "MOTION: Approve items on the consent agenda (all except 7B)  \nMOVED BY: Mr. Christopher  \nSECONDED BY: not stated  \nRESULT: motion passes unanimously  \nQUOTE: [10:02] \"I'll entertain a motion for those items prior read. Thank you, Mr. Ready. Thank you, Miss Duff. Please cast your vote. Mr. Adams, how do you vote? >> I vote yes. >> Thank you. All right. Motion passes unanimously.\"  \n\nMOTION: Approve items 7A and 7B (historic preservation changes)  \nMOVED BY: Miss Taylor  \nSECONDED BY: Vice Mayor  \nRESULT: motion passes unanimously  \nQUOTE: [14:01] \"Miss Taylor, would you like to make a motion to approve items 7A and 7B? >> I'd be happy to. >> Okay. Second. Thank you, Vice Mayor. All in favor say I. >> Mr. Adams, how do you vote? >> I. >> Okay. That motion passes unanimously.\"  \n\nMOTION: Approve item 9B to continue the Mesa Town Center Improvement District  \nMOVED BY: Council member Duff  \nSECONDED BY: Mr. Adams  \nRESULT: motion passes unanimously  \nQUOTE: [15:04] \"Council member Heredia, please cast your vote. >> Mr. Adams, >> how do you vote? Yes. >> Yes. >> Okay. All right. That motion passes unanimously.\"  \n\nMOTION: Adjourn the meeting  \nMOVED BY: not stated  \nSECONDED BY: not stated  \nRESULT: unanimous  \nQUOTE: [22:08] \"I'll entertain a motion to adjournn. >> So, >> thank you, Miss Taylor. Thank you, Vice Mayor. All in favor say I. >> I. >> Mr. Adams, how do you vote? >> I. >> All right, it's unanimous. We're ajourned.\""
+}

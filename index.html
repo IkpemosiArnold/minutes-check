@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minutes Vote Check</title>
+<meta name="description" content="Scores AI-written council minutes against the adopted minutes of one real meeting: are the motions there, are the votes right, is anything made up.">
+<style>
+:root {
+  --bg: #f6f3ec; --panel: #fffdf8; --ink: #1d1b17; --soft: #57524a; --line: #ddd5c6;
+  --accent: #1f4e8c; --ok-bg: #dcefe1; --ok: #135c2c; --bad-bg: #f8dcd6; --bad: #8f1d0e;
+  --meh-bg: #ece7dc; --meh: #4d483f; --note-bg: #e3ebf6; --note: #1f3f6e;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15140f; --panel: #1f1d17; --ink: #f1ece2; --soft: #b9b1a3; --line: #3a362d;
+    --accent: #8fb6f0; --ok-bg: #173a24; --ok: #9fe0b2; --bad-bg: #47201a; --bad: #ffb4a6;
+    --meh-bg: #2c2922; --meh: #d6cfc1; --note-bg: #1c2b40; --note: #b9d0f3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15140f; --panel: #1f1d17; --ink: #f1ece2; --soft: #b9b1a3; --line: #3a362d;
+  --accent: #8fb6f0; --ok-bg: #173a24; --ok: #9fe0b2; --bad-bg: #47201a; --bad: #ffb4a6;
+  --meh-bg: #2c2922; --meh: #d6cfc1; --note-bg: #1c2b40; --note: #b9d0f3;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: anywhere;
+}
+main { max-width: 980px; margin: 0 auto; padding: 28px 16px 40px; }
+h1, h2, h3 { font-family: ui-serif, Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(28px, 7vw, 44px); letter-spacing: -0.01em; max-width: 18ch; }
+.lede { color: var(--soft); margin: 10px 0 22px; max-width: 46ch; }
+.stamp { display: inline-block; font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 4px; padding: 5px 7px; margin-bottom: 14px; }
+.cmp { width: 100%; border-collapse: separate; border-spacing: 6px; margin: 0 -6px 4px; width: calc(100% + 12px); table-layout: fixed; font-variant-numeric: lining-nums; }
+.cmp th { text-align: left; font-size: 14px; font-weight: 600; color: var(--soft); vertical-align: bottom; padding: 0 2px; }
+.cmp thead th { color: var(--ink); font: 600 17px/1.2 ui-serif, Georgia, serif; }
+.cmp thead th span { display: block; font: 400 13px/1.3 ui-sans-serif, -apple-system, sans-serif; color: var(--soft); }
+.cmp thead th:first-child { width: 38%; }
+.cmp td { border-radius: 8px; padding: 8px 10px; background: var(--meh-bg); }
+.cmp td b { font: 600 26px/1 ui-serif, Georgia, serif; font-variant-numeric: lining-nums; }
+.cmp td small { font-size: 15px; color: var(--soft); }
+.cmp td.good { background: var(--ok-bg); } .cmp td.good b { color: var(--ok); }
+.cmp td.weak { background: var(--bad-bg); } .cmp td.weak b { color: var(--bad); }
+#compare { margin-top: 18px; display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 720px) { #compare { grid-template-columns: 1fr 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.card h3 { font-size: 20px; }
+.prompt { color: var(--soft); font-size: 14px; margin: 4px 0 12px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { border-radius: 8px; padding: 10px; background: var(--meh-bg); }
+.tile b { display: block; font: 600 28px/1.1 ui-serif, Georgia, serif; font-variant-numeric: lining-nums; }
+.tile b small { font-size: 16px; color: var(--soft); font-weight: 500; }
+.tile span { font-size: 13px; color: var(--soft); }
+.tile.good { background: var(--ok-bg); } .tile.good b { color: var(--ok); }
+.tile.weak { background: var(--bad-bg); } .tile.weak b { color: var(--bad); }
+details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; color: var(--accent); -webkit-tap-highlight-color: transparent; }
+summary::marker { content: ""; } summary::before { content: "+"; width: 1.2em; font-weight: 700; }
+details[open] > summary::before { content: "–"; }
+.motions, .flags, #key, #sources, .rules { list-style: none; padding: 0; margin: 8px 0 0; }
+.motion { padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.motion:last-child { border-bottom: 0; }
+.mt { margin: 0; font-weight: 600; }
+.key { margin: 2px 0 6px; font-size: 14px; color: var(--soft); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lab { font-size: 12px; color: var(--soft); }
+.chip { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.bad { background: var(--bad-bg); color: var(--bad); }
+.chip.meh { background: var(--meh-bg); color: var(--meh); }
+.flags li { border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; }
+.flags li.bad { background: var(--bad-bg); color: var(--bad); }
+.flags li.note { background: var(--note-bg); color: var(--note); }
+.flags p { margin: 0 0 4px; font-weight: 600; }
+blockquote { margin: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--ink); opacity: .9; }
+pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 420px; overflow: auto; }
+.meta, .quiet { font-size: 14px; color: var(--soft); }
+section.more { margin-top: 26px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px 14px; }
+section.more > details:first-child { border-top: 0; }
+.map { margin: 6px 0 0; }
+.map dt { font-family: ui-serif, Georgia, serif; font-weight: 600; margin-top: 12px; }
+.map dd { margin: 4px 0 0; color: var(--soft); font-size: 15px; }
+textarea { width: 100%; min-height: 160px; font: 15px/1.45 ui-monospace, Menlo, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+button { font: 600 15px/1 inherit; font-family: inherit; min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+#key li, #sources li, .rules li { padding: 6px 0; font-size: 15px; }
+a { color: var(--accent); }
+footer { margin-top: 30px; font-size: 13px; color: var(--soft); text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <span class="stamp">Mesa, AZ · Council · 26 Oct 2026</span>
+  <h1>Did the AI minutes get the votes right?</h1>
+  <p class="lede">One real council meeting. Its adopted minutes are the answer key. Plain code scores two prompts on every motion and vote.</p>
+
+  <div id="table"></div>
+  <div id="compare"></div>
+
+  <section class="more">
+    <details>
+      <summary>What this maps to in your post</summary>
+      <dl class="map">
+        <dt>“Create structured evaluation tests to measure AI prompt performance and accuracy”</dt>
+        <dd>An answer key from minutes the council adopted. Each draft is scored per motion: there or not, vote, mover, seconder, and anything the meeting does not back.</dd>
+        <dt>“Develop AI prompts and workflows”</dt>
+        <dd>Two prompts for the same job, a runner that records every run with its model and settings, and an endpoint (POST /api/score) a minutes tool could call after each draft.</dd>
+        <dt>“Write reliable test code to maintain product stability”</dt>
+        <dd>21 Node tests on the scorer and the endpoint, including a hand-written trap draft.</dd>
+        <dt>“AI/LLMs: OpenAI, Anthropic, Deepgram, AssemblyAI”</dt>
+        <dd>The input is a speech-to-text transcript with real errors in it. I used YouTube's captions and a free model on my laptop to keep this at zero cost. The prompts and the scorer work the same with any of those.</dd>
+        <dt>“Backend: GCP, TypeScript, Express.js”</dt>
+        <dd>The scorer runs in Node, and the endpoint is written as an Express-style handler. Plain JavaScript here, with no build step and no installs.</dd>
+        <dt>“Improve UI/UX with clean, intuitive interfaces”</dt>
+        <dd>Phone first. The answer a clerk needs comes first, and the detail sits behind a tap.</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>Score a draft</summary>
+      <p class="quiet">Paste any minutes draft for this meeting, or load a hand-written test draft.</p>
+      <div class="row" id="examples"></div>
+      <p class="quiet" id="ex-note"></p>
+      <label for="draft" class="quiet">Draft</label>
+      <textarea id="draft" placeholder="Paste a minutes draft here"></textarea>
+      <div class="row"><button type="button" class="primary" id="score">Score it</button></div>
+      <div id="try-out"></div>
+    </details>
+    <details>
+      <summary>The answer key</summary>
+      <p class="quiet">Three motions, copied from the official minutes. The council adopted those minutes on 2 Nov 2026.</p>
+      <ul id="key"></ul>
+      <ul id="sources"></ul>
+    </details>
+    <details>
+      <summary>How it scores</summary>
+      <ul class="rules">
+        <li>Each line that talks about a motion or vote is matched to a key motion by item number, resolution number or topic.</li>
+        <li>Vote: right if it says passed, carried or unanimous, and any tally is 7-0. Wrong if it says failed or gives another tally.</li>
+        <li>Mover and seconder are compared to the names in the minutes.</li>
+        <li>Not backed: a motion that is not in the minutes and has no quote from the transcript, a deleted item reported as approved, or a quote that is not in the transcript.</li>
+        <li>Also not backed: a clock time or address that differs from the minutes, or a speech given to someone who never spoke. I added these after reading Prompt A's draft.</li>
+        <li>No model does any of the checking. It is regular expressions and string matching, with tests.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Limits</summary>
+      <ul class="rules">
+        <li>One meeting, three motions. That is a smoke test, not a benchmark.</li>
+        <li>The transcript is YouTube auto-captions. It hears Heredia as "Mr. Ready", and it names a different pastor from the minutes.</li>
+        <li>The recording has a motion to adjourn that the minutes do not list. The checker shows it, but does not count it against a draft.</li>
+        <li>The matching rules were written for this meeting's minutes. A new meeting needs a new key.</li>
+        <li>The model drafts come from a small 4B model on a laptop, not from any product.</li>
+      </ul>
+    </details>
+  </section>
+
+  <footer>Arnold Ikpemosi Adeyemi, <a href="https://ikpemosi.work">ikpemosi.work</a>. <a href="https://github.com/IkpemosiArnold/minutes-check">Code</a>. Not made by or for Town Web.</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "prompt-a",
+    "label": "Prompt A: plain summary",
+    "instruction": "Write the meeting minutes for this meeting."
+  },
+  {
+    "id": "prompt-b",
+    "label": "Prompt B: motions with the line quoted",
+    "instruction": "List every motion made in this meeting, in order. For each motion write exactly these five lines:\nMOTION: what was moved, with the agenda item numbers\nMOVED BY: name, or not stated\nSECONDED BY: name, or not stated\nRESULT: the vote result as said in the meeting\nQUOTE: [mm:ss] the exact words from the transcript that show the motion or the vote, copied word for word\nLeave a blank line between motions. Use only what is in the transcript. If something is not said, write not stated. Do not add anything else."
+  }
+]
